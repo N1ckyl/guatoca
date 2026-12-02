@@ -285,9 +285,9 @@ body {
   font-size: 0.85rem;
   margin-top: 4px;
   background: rgba(0, 0, 0, 0.55);
-  padding: 2px 8px;
+  padding: 2px 10px;
   border-radius: 10px;
-  max-width: 80px;
+  max-width: 110px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1695,10 +1695,12 @@ body {
   background: #ffffff;
   border: 3.5px solid #1f2937;
   border-radius: 22px;
-  padding: 20px 16px;
-  margin: 16px 14px 6px 14px;
+  padding: 16px 15px;
+  margin: 14px 14px 2px 14px;
   position: relative;
-  min-height: 180px;
+  min-height: 145px;
+  max-height: 205px;
+  overflow-y: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1710,7 +1712,7 @@ body {
   content: '';
   position: absolute;
   bottom: -15px;
-  left: 42px;
+  left: 52px;
   border-width: 15px 13px 0 0;
   border-style: solid;
   border-color: #1f2937 transparent transparent transparent;
@@ -1720,7 +1722,7 @@ body {
   content: '';
   position: absolute;
   bottom: -11px;
-  left: 44px;
+  left: 54px;
   border-width: 13px 11px 0 0;
   border-style: solid;
   border-color: #ffffff transparent transparent transparent;
@@ -1729,42 +1731,46 @@ body {
 
 .card-revealed-text {
   font-family: 'Lilita One', cursive;
-  font-size: clamp(1.1rem, 4.5vw, 1.35rem);
-  line-height: 1.35;
+  font-size: clamp(1.08rem, 4.3vw, 1.3rem);
+  line-height: 1.32;
   color: #111827;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.35px;
 }
 
 .card-duck-holder {
   flex: 1;
   display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  padding-left: 8px;
-  overflow: hidden;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4px 10px 38px 10px;
+  overflow: visible;
   position: relative;
 }
 
 .card-duck-sprite {
-  width: 155px;
+  width: 190px;
+  max-height: 215px;
   height: auto;
   object-fit: contain;
-  transform: translateY(12px);
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+  transform: translateY(-4px);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
 }
 
 .card-front-tap-hint {
   position: absolute;
-  bottom: 8px;
-  right: 12px;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   font-family: 'Poppins', sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
   color: #3b0764;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 4px 10px;
-  border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  background: rgba(255, 255, 255, 0.94);
+  padding: 5px 14px;
+  border-radius: 14px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  z-index: 5;
 }
 
 /* ========================================================
@@ -1956,4 +1962,230 @@ body {
   font-size: 0.9rem;
   color: rgba(255, 255, 255, 0.85);
   margin-top: 10px;
+}
+
+/* ========================================================
+   MARCA RETOCA, SELECTOR DE GÉNERO Y NIVELES DE INTENSIDAD
+   ======================================================== */
+.retoca-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  padding: 4px 14px 4px 8px;
+  border-radius: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.brand-pigeon-mini {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+
+.brand-title-word {
+  font-family: 'Lilita One', cursive;
+  font-size: 1.15rem;
+  letter-spacing: 2px;
+  color: #ffde59;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+/* Selector de Género (Chico / Chica) en Modal de Jugador */
+.gender-selector-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.gender-toggle-btn {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 2.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2d4f0;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gender-toggle-btn[data-gender="M"].active {
+  background: #0284c7;
+  border-color: #7dd3fc;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.5);
+}
+
+.gender-toggle-btn[data-gender="F"].active {
+  background: #db2777;
+  border-color: #f9a8d4;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(219, 39, 119, 0.5);
+}
+
+.player-gender-badge {
+  position: absolute;
+  bottom: 20px;
+  right: -4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-family: 'Poppins', sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.player-gender-badge.gender-m { background: #0284c7; }
+.player-gender-badge.gender-f { background: #db2777; }
+
+.chip-gender-tag {
+  font-size: 0.65rem;
+  margin-left: 2px;
+  font-weight: 800;
+}
+.chip-gender-tag.gender-m { color: #38bdf8; }
+.chip-gender-tag.gender-f { color: #f472b6; }
+
+/* Selector de Nivel de Intensidad antes de Empezar (Estilo Cartoon 3D RETOCA) */
+.intensity-selector-box {
+  width: 100%;
+  background: linear-gradient(180deg, #4b1285 0%, #2a0352 100%);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 22px;
+  padding: 11px 10px 10px 10px;
+  margin-bottom: 8px;
+  box-shadow: 0 5px 0 #180130, 0 10px 22px rgba(0, 0, 0, 0.45);
+}
+
+.intensity-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 0 4px;
+}
+
+.intensity-label-title {
+  font-family: 'Lilita One', cursive;
+  font-size: 0.98rem;
+  letter-spacing: 1px;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.intensity-current-badge {
+  font-family: 'Lilita One', cursive;
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+  background: #630fa6;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  color: #ffde59;
+  padding: 3px 11px;
+  border-radius: 14px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.intensity-pills-scroll {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  padding: 2px 0 6px 0;
+}
+
+.intensity-pill {
+  flex: 0 0 auto;
+  font-family: 'Lilita One', cursive;
+  font-size: 0.84rem;
+  letter-spacing: 0.4px;
+  padding: 6px 11px;
+  border-radius: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: #5b189a;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #2e0657;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+  white-space: nowrap;
+}
+
+.intensity-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #2e0657;
+}
+
+.intensity-pill.active {
+  color: #ffffff;
+  border-color: #ffffff;
+  transform: translateY(-1px) scale(1.04);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 0 10px rgba(255, 255, 255, 0.35);
+}
+
+.intensity-pill[data-intensity="desconocidos"].active { background: #0284c7; box-shadow: 0 4px 0 #075985; }
+.intensity-pill[data-intensity="amigos"].active { background: #16a34a; box-shadow: 0 4px 0 #14532d; }
+.intensity-pill[data-intensity="mas_que_amigos"].active { background: #d97706; box-shadow: 0 4px 0 #78350f; }
+.intensity-pill[data-intensity="algo"].active { background: #ea580c; box-shadow: 0 4px 0 #7c2d12; }
+.intensity-pill[data-intensity="novios"].active { background: #db2777; box-shadow: 0 4px 0 #831843; }
+.intensity-pill[data-intensity="hot"].active { background: #dc2626; box-shadow: 0 4px 0 #7f1d1d; }
+.intensity-pill[data-intensity="sex"].active { background: #9c2bf7; box-shadow: 0 4px 0 #4c0587; }
+
+.intensity-desc-caption {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #f3e8ff;
+  line-height: 1.25;
+  margin-top: 2px;
+  text-align: center;
+  padding: 0 4px;
+}
+
+/* Badge de Nivel Activo en Pantalla de Modos */
+.modes-intensity-badge {
+  background: #9c2bf7;
+  border: 2px solid #ffffff;
+  border-radius: 16px;
+  padding: 5px 13px;
+  color: #ffffff;
+  font-family: 'Lilita One', cursive;
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #630fa6, 0 5px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 0.1s ease;
+}
+
+.modes-intensity-badge:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #630fa6;
+}
+
+/* Ajustes responsive en pantallas pequeñas para que quepa todo sin corte */
+@media (max-height: 700px) {
+  .add-player-circle-btn {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 10px;
+  }
+  .plus-icon {
+    font-size: 2.4rem;
+  }
+  .screen-title-box {
+    margin-bottom: 8px;
+  }
+  .intensity-selector-box {
+    padding: 8px 10px;
+  }
 }

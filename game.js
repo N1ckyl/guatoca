@@ -1,12 +1,12 @@
 /**
- * LA GUATOCA - Motor Web Fiel al Original (Unity / IL2CPP)
+ * RETOCA - Motor Web Oficial
  * Incluye:
+ * - 7 Niveles de intensidad: Desconocidos, Amigos, Más que amigos, Algo, Novios, Hot, Sex.
+ * - Diferenciación de género (Chico / Chica) para retos y preguntas de dos personas.
  * - Tableros: Clásico, Etílico, Hot, Pareja (62 casillas), Flash (35 casillas), XXL (85 casillas).
- * - Casillas coloreadas: Tomar (Amarillo), Yo Nunca (Azul), Verdad (Verde), Reto (Rosa), Evento (Morado), Hot (Naranja).
- * - Carta 3D con volteo suave para revelar y deslizamiento lateral para descartar.
- * - Modo Dado de Colores con dado interactivo de 6 colores.
- * - Modal "¿CÓMO SE JUEGA?" idéntico al original.
- * - Sistema de baraja sin repetición para todas las categorías.
+ * - Casillas coloreadas: Tomar, Yo Nunca, Verdad, Reto, Evento, Hot.
+ * - Carta 3D con volteo suave, mascota paloma con cerveza, y deslizamiento lateral para descartar.
+ * - Modo Dado de Colores y baraja sin repetición.
  */
 
 // --- ESTADO GLOBAL ---
@@ -22,6 +22,19 @@ let avatarList = [
   'alien', 'pizza', 'arcoiris', 'llama'
 ];
 let modalAvatarIndex = 0;
+let modalPlayerGender = 'M'; // 'M' = Chico, 'F' = Chica
+
+const INTENSITY_ORDER = ['desconocidos', 'amigos', 'mas_que_amigos', 'algo', 'novios', 'hot', 'sex'];
+const INTENSITY_META = {
+  desconocidos: { label: '🤝 Desconocidos', desc: 'Rompehielos divertidos y cero incomodidad para gente que se acaba de conocer.' },
+  amigos: { label: '🍻 Amigos', desc: 'Sube la confianza, retos graciosos, chisme ligero y rondas de tragos.' },
+  mas_que_amigos: { label: '😉 Más que amigos', desc: 'Tensión divertida, indirectas, miradas cómplices y retos entre chicos y chicas.' },
+  algo: { label: '💘 Algo', desc: 'Para casi-algos o citas: preguntas de atracción, celos y acercamiento físico.' },
+  novios: { label: '❤️ Novios', desc: 'Complicidad, secretos de relación, fidelidad, romance y retos sensuales.' },
+  hot: { label: '🔥 Hot', desc: 'Subido de tono +18: besos, prendas fuera y confesiones muy atrevidas.' },
+  sex: { label: '😈 Sex', desc: 'Nivel máximo +18 sin censura: fantasías explícitas y retos extremos.' }
+};
+let selectedIntensity = 'amigos';
 
 let selectedLevelForExplanation = null;
 let currentExampleIndex = 0;
@@ -102,53 +115,210 @@ function getCategoryLabel(catId) {
   return catId;
 }
 
-// --- BARAJA SIN REPETICIÓN (DECK SYSTEM) ---
-const cardDecks = {};
+// --- BARAJA SIN REPETICIÓN >= 2.5 HORAS CON INTENSIDAD Y GÉNERO ---
+const NO_REPEAT_WINDOW_MS = 2.5 * 60 * 60 * 1000; // 2 horas y media (150 min) garantizadas
+const USED_STORAGE_KEY = 'retoca_used_cards_v1';
+let usedCardTimestamps = loadUsedHistory();
 
-function drawCardWithoutRepeat(category, levelId, playerName) {
-  let catKey = category;
-  if (category === 'tomar') catKey = 'drink';
-  else if (category === 'reto') catKey = 'dare';
-  else if (category === 'verdad') catKey = 'truth';
-  else if (category === 'evento') catKey = 'event';
-  else if (category === 'hot') {
-    const hotKeys = ['hot1', 'hot2', 'hot3'];
-    catKey = hotKeys[Math.floor(Math.random() * hotKeys.length)];
+function loadUsedHistory() {
+  try {
+    const raw = localStorage.getItem(USED_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    const now = Date.now();
+    const cleaned = {};
+    Object.keys(parsed).forEach(k => {
+      if (now - parsed[k] < NO_REPEAT_WINDOW_MS) {
+        cleaned[k] = parsed[k];
+      }
+    });
+    return cleaned;
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveUsedHistory() {
+  try {
+    localStorage.setItem(USED_STORAGE_KEY, JSON.stringify(usedCardTimestamps));
+  } catch (e) {
+    // Fallback silencioso si almacenamiento local no está disponible
+  }
+}
+
+function normalizeQuestionKey(text) {
+  return (text || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function isRecentlyUsed(text) {
+  const key = normalizeQuestionKey(text);
+  const ts = usedCardTimestamps[key];
+  if (!ts) return false;
+  if (Date.now() - ts >= NO_REPEAT_WINDOW_MS) {
+    delete usedCardTimestamps[key];
+    return false;
+  }
+  return true;
+}
+
+function markCardUsed(text) {
+  const key = normalizeQuestionKey(text);
+  if (!key) return;
+  usedCardTimestamps[key] = Date.now();
+  saveUsedHistory();
+}
+
+function clearCardDecks() {
+  // Mantiene intacto usedCardTimestamps para garantizar cero repeticiones >= 2h
+}
+
+function getEffectiveCategory(category) {
+  const idx = INTENSITY_ORDER.indexOf(selectedIntensity);
+  // Si el nivel es Desconocidos o Amigos, las casillas "hot" se suavizan a Verdad o Reto seguro
+  if (category === 'hot' && idx <= 1) {
+    return Math.random() < 0.5 ? 'verdad' : 'reto';
+  }
+  return category;
+}
+
+function resolveCatKey(category) {
+  if (category === 'tomar') return 'drink';
+  if (category === 'reto') return 'dare';
+  if (category === 'verdad') return 'truth';
+  if (category === 'evento') return 'event';
+  if (category === 'hot') {
+    if (selectedIntensity === 'sex') {
+      return Math.random() < 0.65 ? 'hot3' : 'hot2';
+    }
+    if (selectedIntensity === 'hot') {
+      return Math.random() < 0.5 ? 'hot2' : 'hot1';
+    }
+    return 'hot1';
+  }
+  return category;
+}
+
+function formatCardPlaceholders(rawText, currentPlayer) {
+  const playerObj = (typeof currentPlayer === 'object' && currentPlayer)
+    ? currentPlayer
+    : (players.find(p => p.name === currentPlayer) || { id: null, name: currentPlayer || 'Jugador', gender: 'M' });
+
+  const playerName = playerObj.name || 'Jugador';
+  const myGender = playerObj.gender || 'M';
+  const others = players.filter(p => p.id !== playerObj.id);
+  const oppositeOthers = others.filter(p => p.gender !== myGender);
+  const boys = others.filter(p => p.gender === 'M');
+  const girls = others.filter(p => p.gender === 'F');
+
+  const pickRandom = (arr) => arr.length > 0 ? arr[Math.floor(Math.random() * arr.length)] : null;
+
+  let text = rawText.replace(/{turn}/g, playerName);
+
+  if (text.includes('{oppositePlayer}')) {
+    const opp = pickRandom(oppositeOthers) || pickRandom(others);
+    const oppName = opp ? opp.name : (myGender === 'M' ? 'una chica del grupo' : 'un chico del grupo');
+    text = text.replace(/{oppositePlayer}/g, oppName);
   }
 
-  // Clave aislada por modo para respetar estrictamente las preguntas extraídas de cada modo
-  const deckKey = `${levelId || 'classic'}_${catKey}`;
+  if (text.includes('{otherBoy}')) {
+    const b = pickRandom(boys) || pickRandom(others);
+    text = text.replace(/{otherBoy}/g, b ? b.name : 'un chico del grupo');
+  }
 
-  // Si la baraja está vacía, clonar y barajar
-  if (!cardDecks[deckKey] || cardDecks[deckKey].length === 0) {
-    let pool = (gameData.cards[catKey] || gameData.cards['drink'] || []).slice();
-    
-    // Respetar estrictamente las preguntas de cada modo extraídas en REA
-    if (levelId) {
-      const modeTaggedCards = pool.filter(c => c.games && c.games.toLowerCase().includes(levelId.toLowerCase()));
-      if (modeTaggedCards.length > 0) {
-        pool = modeTaggedCards;
+  if (text.includes('{otherGirl}')) {
+    const g = pickRandom(girls) || pickRandom(others);
+    text = text.replace(/{otherGirl}/g, g ? g.name : 'una chica del grupo');
+  }
+
+  if (text.includes('{otherPlayer}')) {
+    const intIdx = INTENSITY_ORDER.indexOf(selectedIntensity);
+    const isRomanticOrSpicy = intIdx >= 2 || /bes|cuello|pico|pezón|muerd|lame|striptease|prenda|pareja|abraz|masaje|sensual|cama/i.test(text);
+    const targetPool = (isRomanticOrSpicy && oppositeOthers.length > 0) ? oppositeOthers : others;
+    const other = pickRandom(targetPool);
+    text = text.replace(/{otherPlayer}/g, other ? other.name : 'tu compañero/a');
+  }
+
+  text = text.replace(/{o_a}/g, myGender === 'F' ? 'a' : 'o');
+  text = text.replace(/{el_ella}/g, myGender === 'F' ? 'ella' : 'él');
+
+  return text;
+}
+
+function drawCardWithoutRepeat(category, levelId, currentPlayer) {
+  const catKey = resolveCatKey(category);
+  const intIdx = INTENSITY_ORDER.indexOf(selectedIntensity);
+  const allowedLevelsDesc = INTENSITY_ORDER.slice(0, intIdx + 1).reverse(); // Más cercano primero, nunca superior
+  const primaryPool = (gameData.cards[catKey] || []).slice();
+
+  let candidates = [];
+
+  // Nivel 1: Exactamente la intensidad + modo + categoría, SIN usar en 2.5h
+  if (levelId && primaryPool.length > 0) {
+    candidates = primaryPool.filter(c =>
+      c.intensity === selectedIntensity &&
+      (!c.games || c.games.toLowerCase().includes(levelId.toLowerCase())) &&
+      !isRecentlyUsed(c.text)
+    );
+  }
+
+  // Nivel 2: Exactamente la intensidad + categoría (cualquier modo), SIN usar en 2.5h
+  if (candidates.length === 0 && primaryPool.length > 0) {
+    candidates = primaryPool.filter(c =>
+      c.intensity === selectedIntensity && !isRecentlyUsed(c.text)
+    );
+  }
+
+  // Nivel 3: Niveles compatibles iguales o inferiores (del más cercano hacia abajo) en la misma categoría, SIN usar en 2.5h
+  if (candidates.length === 0 && primaryPool.length > 0) {
+    for (const lvl of allowedLevelsDesc) {
+      const sub = primaryPool.filter(c => c.intensity === lvl && !isRecentlyUsed(c.text));
+      if (sub.length > 0) {
+        candidates = sub;
+        break;
       }
     }
+  }
 
-    // Fisher-Yates shuffle
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+  // Nivel 4: Otras categorías compatibles del nivel seleccionado o inferiores SIN usar en 2.5h (garantiza >2h sin repetir)
+  if (candidates.length === 0) {
+    const compatCats = ['truth', 'dare', 'nhie', 'drink', 'event', 'flash', 'mlt', 'versus'];
+    if (intIdx >= 4) compatCats.push('hot1');
+    if (intIdx >= 5) compatCats.push('hot2');
+    if (intIdx >= 6) compatCats.push('hot3');
+
+    for (const lvl of allowedLevelsDesc) {
+      const bucket = [];
+      compatCats.forEach(k => {
+        (gameData.cards[k] || []).forEach(c => {
+          if (c.intensity === lvl && !isRecentlyUsed(c.text)) {
+            bucket.push(c);
+          }
+        });
+      });
+      if (bucket.length > 0) {
+        candidates = bucket;
+        break;
+      }
     }
-    cardDecks[deckKey] = pool;
   }
 
-  const item = cardDecks[deckKey].pop() || { text: '¡Pagan todos un trago!' };
-  let text = item.text || '¡Pagan todos un trago!';
-
-  text = text.replace(/{turn}/g, playerName);
-  if (text.includes('{otherPlayer}')) {
-    const others = players.filter(p => p.name !== playerName);
-    const other = others.length > 0 ? others[Math.floor(Math.random() * others.length)].name : 'tu compañero';
-    text = text.replace(/{otherPlayer}/g, other);
+  // Nivel 5 (solo si se agotaron TODAS las ~2600 cartas compatibles): tomar la más antigua usada
+  if (candidates.length === 0) {
+    const allAllowed = [];
+    Object.values(gameData.cards).forEach(list => {
+      list.forEach(c => {
+        if (allowedLevelsDesc.includes(c.intensity)) allAllowed.push(c);
+      });
+    });
+    allAllowed.sort((a, b) => (usedCardTimestamps[normalizeQuestionKey(a.text)] || 0) - (usedCardTimestamps[normalizeQuestionKey(b.text)] || 0));
+    candidates = allAllowed.slice(0, 15);
   }
-  return text;
+
+  const item = candidates[Math.floor(Math.random() * candidates.length)] || { text: '¡Pagan todos un trago!' };
+  const rawText = item.text || '¡Pagan todos un trago!';
+  markCardUsed(rawText);
+
+  return formatCardPlaceholders(rawText, currentPlayer);
 }
 
 // --- COORDENADAS DEL TABLERO CLÁSICO 9x8 (62 CASILLAS + START + END) ---
@@ -328,15 +498,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     setupAppEvents();
     updateModalAvatar();
+    updateIntensityUI();
     renderAddedPlayers();
 
-    // 2 jugadores por defecto para partidas inmediatas
-    addPlayer('Jugador 1', 'cerveza');
-    addPlayer('Jugador 2', 'copa');
+    // 2 jugadores por defecto (Chico y Chica) para probar retos de dos personas al instante
+    addPlayer('Jugador 1', 'cerveza', 'M');
+    addPlayer('Jugadora 2', 'copa', 'F');
   } catch (err) {
     console.error('Error al inicializar la aplicación:', err);
   }
 });
+
+function updateIntensityUI() {
+  const meta = INTENSITY_META[selectedIntensity] || INTENSITY_META.amigos;
+  document.querySelectorAll('.intensity-pill').forEach(pill => {
+    pill.classList.toggle('active', pill.dataset.intensity === selectedIntensity);
+  });
+  const badge = document.getElementById('intensity-current-badge');
+  if (badge) badge.textContent = meta.label;
+  const desc = document.getElementById('intensity-desc-text');
+  if (desc) desc.textContent = meta.desc;
+  const modesBadge = document.getElementById('modes-intensity-label');
+  if (modesBadge) modesBadge.textContent = meta.label;
+}
 
 function runLabelsAuditCheck() {
   let missing = [];
@@ -401,9 +585,38 @@ function setupAppEvents() {
     if (e.key === 'Enter') handleAddPlayerSubmit();
   });
 
+  // Selector de Género (Chico / Chica) en Modal de Jugador
+  document.querySelectorAll('.gender-toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      playSound('click');
+      modalPlayerGender = btn.dataset.gender || 'M';
+      document.querySelectorAll('.gender-toggle-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  // Selector de Nivel de Intensidad antes de Empezar
+  document.querySelectorAll('.intensity-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      playSound('click');
+      selectedIntensity = pill.dataset.intensity || 'amigos';
+      clearCardDecks();
+      updateIntensityUI();
+    });
+  });
+
+  // Badge en pantalla de Modos para volver rápido a cambiar la intensidad
+  const modesIntBtn = document.getElementById('btn-modes-intensity-pill');
+  if (modesIntBtn) {
+    modesIntBtn.addEventListener('click', () => {
+      playSound('click');
+      showScreen('screen-players');
+    });
+  }
+
   // Botón EMPEZAR -> ¿QUÉ VAMOS A JUGAR?
   document.getElementById('btn-start-game').addEventListener('click', () => {
     playSound('click');
+    updateIntensityUI();
     showScreen('screen-modes');
   });
 
@@ -594,7 +807,7 @@ function updateExplanationExample() {
   let examples = (selectedLevelForExplanation && selectedLevelForExplanation.examples) || [];
   if (examples.length === 0) {
     const pool = gameData.cards[selectedLevelForExplanation.id] || gameData.cards['drink'] || [];
-    examples = pool.slice(0, 3).map(p => p.text.replace(/{turn}/g, 'Jugador').replace(/{otherPlayer}/g, 'amigo'));
+    examples = pool.slice(0, 3).map(p => p.text.replace(/{turn}/g, 'Jugador').replace(/{otherPlayer}/g, 'amigo').replace(/{oppositePlayer}/g, 'tu pareja/amigo'));
   }
 
   const currentText = examples[currentExampleIndex % examples.length] || '¡Pagan todos un trago!';
@@ -617,7 +830,7 @@ function handleAddPlayerSubmit() {
   if (!name) return;
 
   const avatar = avatarList[modalAvatarIndex];
-  addPlayer(name, avatar);
+  addPlayer(name, avatar, modalPlayerGender);
 
   playSound('click');
   document.getElementById('add-player-modal').classList.add('hidden');
@@ -626,11 +839,12 @@ function handleAddPlayerSubmit() {
   updateModalAvatar();
 }
 
-function addPlayer(name, avatar) {
+function addPlayer(name, avatar, gender = 'M') {
   players.push({
     id: Date.now() + Math.random(),
     name: name,
     avatar: avatar,
+    gender: gender === 'F' ? 'F' : 'M',
     position: 0
   });
 
@@ -641,6 +855,15 @@ function removePlayer(idx) {
   playSound('click');
   players.splice(idx, 1);
   renderAddedPlayers();
+}
+
+function getGenderSymbolHtml(gender, isChip = false) {
+  const isFemale = gender === 'F';
+  const symbol = isFemale ? '♀' : '♂';
+  if (isChip) {
+    return `<span class="chip-gender-tag ${isFemale ? 'gender-f' : 'gender-m'}">${symbol}</span>`;
+  }
+  return `<span class="player-gender-badge ${isFemale ? 'gender-f' : 'gender-m'}">${symbol}</span>`;
 }
 
 function renderAddedPlayers() {
@@ -655,6 +878,7 @@ function renderAddedPlayers() {
       <div class="player-avatar-circle">
         <img src="assets/avatars/${p.avatar}.png" alt="${p.avatar}">
       </div>
+      ${getGenderSymbolHtml(p.gender, false)}
       <span class="player-bubble-name">${escapeHtml(p.name)}</span>
       <button class="btn-remove-bubble" data-idx="${idx}">&times;</button>
     `;
@@ -729,7 +953,7 @@ function renderBoardPlayersBar() {
       <div class="board-player-avatar-ring ${idx === activePlayerIndex ? 'active-turn' : ''}" id="player-ring-${idx}">
         <img src="assets/avatars/${p.avatar}.png" alt="${p.name}">
       </div>
-      <span class="board-player-name-label ${idx === activePlayerIndex ? 'active-turn-name' : ''}" id="player-name-label-${idx}">${escapeHtml(p.name)}</span>
+      <span class="board-player-name-label ${idx === activePlayerIndex ? 'active-turn-name' : ''}" id="player-name-label-${idx}">${escapeHtml(p.name)}${getGenderSymbolHtml(p.gender, true)}</span>
       <div class="board-player-dashes">
         <span class="board-player-dash"></span>
         <span class="board-player-dash"></span>
@@ -893,6 +1117,8 @@ function showCardModal(category, levelId, player, onDismiss) {
   isCardSliding = false;
   onCardDismissCallback = onDismiss;
 
+  const effCategory = getEffectiveCategory(category);
+
   const flipper = document.getElementById('card-3d-flipper');
   const backFace = document.getElementById('card-back-face');
   const frontFace = document.getElementById('card-front-face');
@@ -920,21 +1146,21 @@ function showCardModal(category, levelId, player, onDismiss) {
     'flash': { title: 'FLASH', backClass: 'card-back-nhie', frontClass: 'card-front-nhie' }
   };
 
-  const meta = catStyles[category] || { title: 'RETO', backClass: 'card-back-reto', frontClass: 'card-front-reto' };
+  const meta = catStyles[effCategory] || { title: 'RETO', backClass: 'card-back-reto', frontClass: 'card-front-reto' };
   backFace.classList.add(meta.backClass);
   frontFace.classList.add(meta.frontClass);
   titleEl.textContent = meta.title;
 
-  const phrase = drawCardWithoutRepeat(category, levelId, player.name);
+  const phrase = drawCardWithoutRepeat(effCategory, levelId, player);
   phraseEl.textContent = phrase;
 
-  // Duck sprite fiel a Unity: en modo HOT se muestra la oca censurada, en los demás ocasola
+  // Mascota Paloma Retoca: versión picante en HOT/SEX y paloma con cerveza en las demás
   const duckImg = document.querySelector('.card-duck-sprite');
   if (duckImg) {
-    if (levelId === 'hot' || category === 'hot') {
-      duckImg.src = 'assets/cards/ocacensored.png';
+    if (effCategory === 'hot' || selectedIntensity === 'hot' || selectedIntensity === 'sex') {
+      duckImg.src = 'assets/cards/paloma_hot.png';
     } else {
-      duckImg.src = 'assets/cards/ocasola.png';
+      duckImg.src = 'assets/cards/paloma_cerveza.png';
     }
   }
 
@@ -993,7 +1219,7 @@ function renderColorDicePlayersBar() {
       <div class="cards-player-avatar-ring ${idx === activePlayerIndex ? 'active-turn' : ''}" style="background: ${color};">
         <img src="assets/avatars/${p.avatar}.png" alt="${p.name}">
       </div>
-      <span class="cards-player-name-label ${idx === activePlayerIndex ? 'active-turn-name' : ''}">${escapeHtml(p.name)}</span>
+      <span class="cards-player-name-label ${idx === activePlayerIndex ? 'active-turn-name' : ''}">${escapeHtml(p.name)}${getGenderSymbolHtml(p.gender, true)}</span>
       <div class="cards-player-dashes">
         <span class="cards-player-dash"></span>
         <span class="cards-player-dash"></span>
@@ -1086,7 +1312,7 @@ function renderCardsPlayersBar() {
       <div class="cards-player-avatar-ring ${idx === activePlayerIndex ? 'active-turn' : ''}" id="cards-player-ring-${idx}" style="background: ${color};">
         <img src="assets/avatars/${p.avatar}.png" alt="${p.name}">
       </div>
-      <span class="cards-player-name-label ${idx === activePlayerIndex ? 'active-turn-name' : ''}">${escapeHtml(p.name)}</span>
+      <span class="cards-player-name-label ${idx === activePlayerIndex ? 'active-turn-name' : ''}">${escapeHtml(p.name)}${getGenderSymbolHtml(p.gender, true)}</span>
       <div class="cards-player-dashes">
         <span class="cards-player-dash"></span>
         <span class="cards-player-dash"></span>
@@ -1108,7 +1334,7 @@ function nextPartyPhrase(subCategory) {
     cat = subCategory || (Math.random() < 0.5 ? 'truth' : 'dare');
   }
 
-  const phrase = drawCardWithoutRepeat(cat, currentMode.id, activePlayer.name);
+  const phrase = drawCardWithoutRepeat(cat, currentMode.id, activePlayer);
   const cardText = document.getElementById('party-card-text');
   cardText.textContent = phrase;
 

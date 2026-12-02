@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>La Guatoca</title>
+  <title>RETOCA</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com">
@@ -28,6 +28,10 @@
         <button id="btn-lang-toggle" class="circle-btn flag-btn" title="Idioma">
           <img id="current-lang-flag" src="assets/ui/es_ES.png" alt="Idioma">
         </button>
+        <div class="retoca-brand-badge">
+          <img src="assets/cards/paloma_cerveza.png" alt="Paloma Retoca" class="brand-pigeon-mini">
+          <span class="brand-title-word">RETOCA</span>
+        </div>
         <div class="top-nav-right">
           <button id="btn-vip-status" class="circle-btn crown-btn" title="VIP">
             <img src="assets/ui/GoldenCrown.png" alt="VIP">
@@ -53,13 +57,31 @@
         <div id="added-players-container" class="added-players-grid"></div>
       </div>
 
+      <!-- Selector de Nivel de Intensidad antes de Empezar -->
+      <div class="intensity-selector-box">
+        <div class="intensity-header-row">
+          <span class="intensity-label-title">NIVEL DE PREGUNTAS</span>
+          <span class="intensity-current-badge" id="intensity-current-badge">🍻 Amigos</span>
+        </div>
+        <div class="intensity-pills-scroll" id="intensity-pills-list">
+          <button class="intensity-pill" data-intensity="desconocidos">🤝 Desconocidos</button>
+          <button class="intensity-pill active" data-intensity="amigos">🍻 Amigos</button>
+          <button class="intensity-pill" data-intensity="mas_que_amigos">😉 Más que amigos</button>
+          <button class="intensity-pill" data-intensity="algo">💘 Algo</button>
+          <button class="intensity-pill" data-intensity="novios">❤️ Novios</button>
+          <button class="intensity-pill" data-intensity="hot">🔥 Hot</button>
+          <button class="intensity-pill" data-intensity="sex">😈 Sex</button>
+        </div>
+        <p class="intensity-desc-caption" id="intensity-desc-text">Sube la confianza, retos graciosos, chisme ligero y rondas de tragos.</p>
+      </div>
+
       <!-- Botón Inferior Empezar -->
       <div class="bottom-actions-bar">
         <button id="btn-start-game" class="btn-3d-empezar" disabled>EMPEZAR</button>
       </div>
     </section>
 
-    <!-- MODAL AÑADIR JUGADOR (IMAGEN 2) -->
+    <!-- MODAL AÑADIR JUGADOR -->
     <div id="add-player-modal" class="modal-overlay hidden">
       <div class="player-modal-card">
         <button id="btn-close-add-modal" class="btn-modal-close" title="Cerrar">
@@ -78,16 +100,25 @@
           <input type="text" id="modal-player-name" placeholder="Nombre..." maxlength="15" autocomplete="off">
         </div>
 
+        <!-- Selector de Género (Chico / Chica) -->
+        <div class="gender-selector-row" id="modal-gender-selector">
+          <button type="button" class="gender-toggle-btn active" data-gender="M" id="gender-btn-m">♂ Chico</button>
+          <button type="button" class="gender-toggle-btn" data-gender="F" id="gender-btn-f">♀ Chica</button>
+        </div>
+
         <button id="btn-confirm-add-player" class="btn-3d-agregar">AGREGAR</button>
       </div>
     </div>
 
-    <!-- PANTALLA 2: ¿QUÉ VAMOS A JUGAR? (IMÁGENES 3 Y 4) -->
+    <!-- PANTALLA 2: ¿QUÉ VAMOS A JUGAR? -->
     <section id="screen-modes" class="screen">
       <!-- Barra Superior -->
       <header class="top-nav-bar">
         <button id="btn-back-to-players" class="circle-btn back-btn" title="Volver">
           <span class="back-arrow-icon">◀</span>
+        </button>
+        <button id="btn-modes-intensity-pill" class="modes-intensity-badge" title="Cambiar nivel de preguntas">
+          <span id="modes-intensity-label">🍻 Amigos</span>
         </button>
         <div class="top-nav-right">
           <button class="circle-btn crown-btn" title="VIP">
@@ -290,13 +321,13 @@
             <div class="card-back-tap-hint">Toca para voltear ↺</div>
           </div>
 
-          <!-- ANVERSO / REVELADO (IMAGEN: BOCADILLO, TEXTO DEL RETO Y PATO CON CERVEZA) -->
+          <!-- ANVERSO / REVELADO (IMAGEN: BOCADILLO, TEXTO DEL RETO Y PALOMA CON CERVEZA) -->
           <div class="card-3d-face card-3d-front" id="card-front-face">
             <div class="card-speech-bubble">
               <p class="card-revealed-text" id="card-phrase-text">Texto de la carta</p>
             </div>
             <div class="card-duck-holder">
-              <img src="assets/cards/ocasola.png" alt="Oca" class="card-duck-sprite">
+              <img src="assets/cards/paloma_cerveza.png" alt="Paloma Retoca" class="card-duck-sprite">
             </div>
             <div class="card-front-tap-hint">Toca la carta para continuar ➔</div>
           </div>
